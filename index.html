@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>Página da família</title>
+<style>
+*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;background:#17336f;font-family:Georgia,serif;color:#17223d}
+form{background:#fff;width:min(420px,calc(100vw - 32px));padding:32px 26px;border-radius:6px}
+h1{margin:0 0 8px;font-size:28px;color:#1b3a8a}p{margin:0 0 22px;font-size:18px;line-height:1.4}
+label{display:block;font-size:17px;margin-bottom:6px}
+input[type=password],input[type=text]{width:100%;font-size:20px;padding:13px;border:1px solid #7f8fb8;border-radius:4px}
+.ver{display:flex;gap:9px;align-items:center;margin:14px 0 20px;font-size:17px}.ver input{width:22px;height:22px}
+button{width:100%;font:inherit;font-size:20px;padding:14px;border:0;border-radius:4px;background:#1b3a8a;color:#fff}button:disabled{opacity:.6}
+#aviso{margin:16px 0 0;min-height:25px}
+</style></head><body>
+<form id="f"><h1>Página da família</h1><p>Digite a senha que você recebeu.</p>
+<label for="s">Senha</label><input id="s" type="password" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false" required>
+<label class="ver"><input id="v" type="checkbox"> Mostrar a senha</label>
+<button id="b">Abrir</button><p id="aviso" role="status"></p></form>
+<script>
+(()=>{ // fechado aqui dentro para não bater com os nomes da página que abre
+const $=i=>document.getElementById(i);
+$('v').onchange=()=>{$('s').type=$('v').checked?'text':'password'};
+$('f').onsubmit=async e=>{
+  e.preventDefault();$('b').disabled=true;$('aviso').textContent='Abrindo. Pode levar alguns segundos.';
+  let d;
+  try{const r=await fetch('dados.bin');if(!r.ok)throw 0;d=new Uint8Array(await r.arrayBuffer())}
+  catch{$('aviso').textContent='Não consegui baixar a página. Confira a internet e tente de novo.';$('b').disabled=false;return}
+  let claro;
+  try{
+    const base=await crypto.subtle.importKey('raw',new TextEncoder().encode($('s').value.trim().normalize('NFC')),'PBKDF2',false,['deriveKey']);
+    const k=await crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',salt:d.slice(0,16),iterations:600000},base,{name:'AES-GCM',length:256},false,['decrypt']);
+    claro=await crypto.subtle.decrypt({name:'AES-GCM',iv:d.slice(16,28)},k,d.slice(28));
+  }catch{$('aviso').textContent='A senha não confere. Tente de novo.';$('b').disabled=false;return}
+  try{
+    const html=await new Response(new Blob([claro]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
+    document.open();document.write(html);document.close();
+  }catch{$('aviso').textContent='Este navegador é antigo. Atualize o celular ou abra em outro aparelho.';$('b').disabled=false}
+};
+})();
+</script></body></html>
