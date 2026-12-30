@@ -13,13 +13,18 @@ input[type=password],input[type=text]{width:100%;font-size:20px;padding:13px;bor
 button{width:100%;font:inherit;font-size:20px;padding:14px;border:0;border-radius:4px;background:#1b3a8a;color:#fff}button:disabled{opacity:.6}
 #aviso{margin:16px 0 0;min-height:25px}
 </style></head><body>
-<form id="f"><h1>Página da família</h1><p>Digite a senha que você recebeu.</p>
+<form id="f"><h1>Página da família</h1><p id="dica">Digite a senha que você recebeu.</p>
 <label for="s">Senha</label><input id="s" type="password" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false" required>
 <label class="ver"><input id="v" type="checkbox"> Mostrar a senha</label>
+<label class="ver"><input id="l" type="checkbox"> Lembrar a senha neste aparelho</label>
 <button id="b">Abrir</button><p id="aviso" role="status"></p></form>
 <script>
 (()=>{ // fechado aqui dentro para não bater com os nomes da página que abre
 const $=i=>document.getElementById(i);
+const NOME='pagina-da-familia-senha';
+const guarda={ler(){try{return localStorage.getItem(NOME)}catch{return null}},por(x){try{localStorage.setItem(NOME,x)}catch{}},tirar(){try{localStorage.removeItem(NOME)}catch{}}};
+const salva=guarda.ler();if(salva){$('s').value=salva;$('l').checked=true;$('dica').textContent='A senha está guardada neste aparelho. Toque em Abrir.'}
+$('l').onchange=()=>{if(!$('l').checked)guarda.tirar()};
 $('v').onchange=()=>{$('s').type=$('v').checked?'text':'password'};
 $('f').onsubmit=async e=>{
   e.preventDefault();$('b').disabled=true;$('aviso').textContent='Abrindo. Pode levar alguns segundos.';
@@ -31,7 +36,8 @@ $('f').onsubmit=async e=>{
     const base=await crypto.subtle.importKey('raw',new TextEncoder().encode($('s').value.trim().normalize('NFC')),'PBKDF2',false,['deriveKey']);
     const k=await crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',salt:d.slice(0,16),iterations:600000},base,{name:'AES-GCM',length:256},false,['decrypt']);
     claro=await crypto.subtle.decrypt({name:'AES-GCM',iv:d.slice(16,28)},k,d.slice(28));
-  }catch{$('aviso').textContent='A senha não confere. Tente de novo.';$('b').disabled=false;return}
+  }catch{guarda.tirar();$('aviso').textContent='A senha não confere. Tente de novo.';$('b').disabled=false;return}
+  if($('l').checked)guarda.por($('s').value.trim());else guarda.tirar();
   try{
     const html=await new Response(new Blob([claro]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
     document.open();document.write(html);document.close();
