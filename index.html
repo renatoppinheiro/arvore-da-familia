@@ -29,7 +29,7 @@ $('v').onchange=()=>{$('s').type=$('v').checked?'text':'password'};
 $('f').onsubmit=async e=>{
   e.preventDefault();$('b').disabled=true;$('aviso').textContent='Abrindo. Pode levar alguns segundos.';
   let d;
-  try{const r=await fetch('dados.bin');if(!r.ok)throw 0;d=new Uint8Array(await r.arrayBuffer())}
+  try{const r=await fetch('dados.bin',{cache:'no-cache'});if(!r.ok)throw 0;d=new Uint8Array(await r.arrayBuffer())}
   catch{$('aviso').textContent='Não consegui baixar a página. Confira a internet e tente de novo.';$('b').disabled=false;return}
   let claro;
   try{
